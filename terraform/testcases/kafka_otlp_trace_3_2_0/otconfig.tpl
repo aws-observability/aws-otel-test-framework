@@ -8,9 +8,8 @@ receivers:
         endpoint: 0.0.0.0:${grpc_port}
   kafka/receiver:
     protocol_version: "${extra_data.msk.kafka_version}"
-    auth:
-      tls:
-        insecure: false
+    tls:
+      insecure: false
     brokers:
 %{ for broker in split(",", extra_data["msk"].bootstrap_brokers_tls) }      - ${broker}
 %{ endfor }
@@ -27,9 +26,8 @@ exporters:
     region: '${region}'
   kafka/exporter:
     protocol_version: "${extra_data.msk.kafka_version}"
-    auth:
-      tls:
-        insecure: false
+    tls:
+      insecure: false
     brokers:
 %{ for broker in split(",", extra_data["msk"].bootstrap_brokers_tls) }      - ${broker}
 %{ endfor }
