@@ -439,7 +439,7 @@ resource "null_resource" "install_collector_from_ssm" {
 
 resource "null_resource" "setup_sample_app_and_mock_server" {
   count      = var.disable_mocked_server ? 0 : 1
-  depends_on = [null_resource.check_patch]
+  depends_on = [null_resource.check_patch, null_resource.start_collector]
   provisioner "file" {
     content = templatefile(local.docker_compose_path, {
       region                         = var.region
