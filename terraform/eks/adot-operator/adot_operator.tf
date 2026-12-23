@@ -41,6 +41,39 @@ resource "kubernetes_namespace" "adot_operator_ns" {
   }
 }
 
+# Operator 0.161.0+ watches the API server EndpointSlices when the TargetAllocator
+# CRD is installed. Chart 0.100.0 does not grant this, so add it here.
+resource "kubernetes_cluster_role" "adot_operator_endpointslices" {
+  metadata {
+    name = "adot-operator-${var.testing_id}-endpointslices"
+  }
+
+  rule {
+    api_groups = ["discovery.k8s.io"]
+    resources  = ["endpointslices"]
+    verbs      = ["get", "list", "watch"]
+  }
+}
+
+resource "kubernetes_cluster_role_binding" "adot_operator_endpointslices" {
+  metadata {
+    name = "adot-operator-${var.testing_id}-endpointslices"
+  }
+
+  role_ref {
+    api_group = "rbac.authorization.k8s.io"
+    kind      = "ClusterRole"
+    name      = kubernetes_cluster_role.adot_operator_endpointslices.metadata[0].name
+  }
+
+  # Chart 0.100.0 names the operator service account after the chart.
+  subject {
+    kind      = "ServiceAccount"
+    name      = "opentelemetry-operator"
+    namespace = kubernetes_namespace.adot_operator_ns.metadata[0].name
+  }
+}
+
 resource "helm_release" "adot-operator" {
   name = "adot-operator-${var.testing_id}"
 
@@ -75,5 +108,8 @@ resource "helm_release" "adot-operator" {
     value = var.aoc_image_repo
   }
 
-  depends_on = [kubernetes_namespace.adot_operator_ns]
+  depends_on = [
+    kubernetes_namespace.adot_operator_ns,
+    kubernetes_cluster_role_binding.adot_operator_endpointslices,
+  ]
 }
